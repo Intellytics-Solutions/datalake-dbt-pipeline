@@ -1,0 +1,13 @@
+dbt_new_demo_project:
+  outputs:
+    dev:
+      account: MSDEKUC-TP40762
+      database: PROD_RZ
+      password: deepGdk@1532@1532
+      role: ACCOUNTADMIN
+      schema: PUBLIC
+      threads: 1
+      type: snowflake
+      user: DEEP
+      warehouse: COMPUTE_WH
+  target: dev
