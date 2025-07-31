@@ -2,10 +2,10 @@ dbt_new_demo_project:
   outputs:
     dev:
       account: MSDEKUC-TP40762
-      database: PROD_RZ
+      database: PROD_TZ
       password: deepGdk@1532@1532
       role: ACCOUNTADMIN
-      schema: PUBLIC
+      schema: DATAFOLD_POC
       threads: 1
       type: snowflake
       user: DEEP
