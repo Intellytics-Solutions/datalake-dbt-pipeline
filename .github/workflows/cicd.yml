@@ -1,0 +1,48 @@
+name: Pull Request Job
+on:
+  pull_request:
+  push:
+    branches:
+      - '!main'
+
+env:
+  SNOWFLAKE_ACCOUNT: MSDEKUC-TP40762
+  SNOWFLAKE_USER: DEEP
+  SNOWFLAKE_PASSWORD: deepGdk@1532@1532
+  SNOWFLAKE_ROLE: ACCOUNTADMIN
+  SNOWFLAKE_SCHEMA: PUBLIC
+
+jobs:
+  dbt_ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install dbt requirements
+        run: pip install dbt-core dbt-snowflake  
+
+      - name: Install dbt dependencies
+        run: dbt deps
+
+      - name: Run dbt test
+        run: dbt test --profiles-dir ./
+
+      - name: Run dbt run
+        run: dbt run --profiles-dir ./
+
+      - name: Export GIT_SHA
+        run: echo "GIT_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
+
+      - name: Install Datafold SDK
+        run: pip install -q datafold-sdk
+
+      - name: Upload dbt manifest to Datafold
+        env:
+          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_APIKEY }}
+        run: |
+          datafold dbt upload \
+            --ci-config-id 536 \
+            --run-type pull_request \
+            --commit-sha ${GIT_SHA}
