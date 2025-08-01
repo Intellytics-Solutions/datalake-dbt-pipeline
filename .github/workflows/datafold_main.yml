@@ -1,0 +1,46 @@
+name: Datafold Production Job
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  DBT_PROFILES_DIR: ./
+  SNOWFLAKE_ACCOUNT: MSDEKUC-TP40762
+  SNOWFLAKE_USER: DEEP
+  SNOWFLAKE_PASSWORD: deepGdk@1532@1532
+  SNOWFLAKE_ROLE: ACCOUNTADMIN
+  SNOWFLAKE_SCHEMA: DATAFOLD_POC
+
+jobs:
+  dbt_ci_prod:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install dbt for Snowflake
+        run: pip install dbt-core dbt-snowflake  
+
+      - name: Install dbt dependencies
+        run: dbt deps
+
+      - name: Run dbt build to generate manifest
+        run: dbt build --profiles-dir ./
+
+      - name: Verify manifest.json exists
+        run: ls -lh target/manifest.json
+
+      - name: Install Datafold SDK
+        run: pip install -q datafold-sdk
+
+      - name: Upload manifest to Datafold
+        env:
+          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_API_KEY }}
+        run: |
+          datafold dbt upload \
+            --ci-config-id 538 \
+            --run-type production \
+            --commit-sha "${{ github.sha }}"
