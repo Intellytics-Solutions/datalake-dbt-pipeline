@@ -1,6 +1,11 @@
 name: Pull Request Job
 on:
   pull_request:
+  types:
+  - opened
+  - reopened
+  - synchronize
+  - ready_for_review
   push:
     branches:
       - '!main'
@@ -26,11 +31,8 @@ jobs:
       - name: Install dbt dependencies
         run: dbt deps
 
-      - name: Run dbt test
-        run: dbt test --profiles-dir ./
-
-      - name: Run dbt run
-        run: dbt run --profiles-dir ./
+      - name: Run dbt build (creates manifest.json)
+        run: dbt build --profiles-dir ./
 
       - name: Export GIT_SHA
         run: echo "GIT_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
@@ -40,7 +42,7 @@ jobs:
 
       - name: Upload dbt manifest to Datafold
         env:
-          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_APIKEY }}
+          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_API_KEY }}
         run: |
           datafold dbt upload \
             --ci-config-id 538 \
