@@ -42,5 +42,4 @@ jobs:
           datafold dbt upload \
             --ci-config-id 538 \
             --run-type pull_request \
-            --commit-sha "${{ github.event.pull_request.head.sha }}" \
-            --dbt-target-path target
+            --commit-sha "${{ github.event.pull_request.head.sha }}"
