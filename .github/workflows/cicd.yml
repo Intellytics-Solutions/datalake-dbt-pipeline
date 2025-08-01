@@ -34,6 +34,9 @@ jobs:
       - name: Run dbt build (creates manifest.json)
         run: dbt build --profiles-dir ./
 
+      - name: Check if manifest.json exists
+        run: ls -l target/manifest.json
+
       - name: Export GIT_SHA
         run: echo "GIT_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
 
@@ -47,4 +50,5 @@ jobs:
           datafold dbt upload \
             --ci-config-id 538 \
             --run-type pull_request \
-            --commit-sha ${GIT_SHA}
+            --commit-sha ${GIT_SHA} \
+            --dbt-target-path target
