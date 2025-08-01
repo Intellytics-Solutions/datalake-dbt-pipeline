@@ -40,7 +40,7 @@ jobs:
 
       - name: Upload dbt manifest to Datafold
         env:
-          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_APIKEY }}
+          DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_API_KEY }}
         run: |
           datafold dbt upload \
             --ci-config-id 538 \
