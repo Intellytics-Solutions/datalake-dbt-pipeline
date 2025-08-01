@@ -10,7 +10,7 @@ env:
   SNOWFLAKE_USER: DEEP
   SNOWFLAKE_PASSWORD: deepGdk@1532@1532
   SNOWFLAKE_ROLE: ACCOUNTADMIN
-  SNOWFLAKE_SCHEMA: PUBLIC
+  SNOWFLAKE_SCHEMA: DATAFOLD_POC
 
 jobs:
   dbt_ci:
@@ -43,6 +43,6 @@ jobs:
           DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_APIKEY }}
         run: |
           datafold dbt upload \
-            --ci-config-id 536 \
+            --ci-config-id 538 \
             --run-type pull_request \
             --commit-sha ${GIT_SHA}
