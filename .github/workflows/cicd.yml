@@ -1,16 +1,11 @@
-name: Pull Request Job
+name: Datafold Pull Request Job
+
 on:
   pull_request:
-  types:
-  - opened
-  - reopened
-  - synchronize
-  - ready_for_review
-  push:
-    branches:
-      - '!main'
+    types: [opened, synchronize, reopened, ready_for_review]
 
 env:
+  DBT_PROFILES_DIR: ./
   SNOWFLAKE_ACCOUNT: MSDEKUC-TP40762
   SNOWFLAKE_USER: DEEP
   SNOWFLAKE_PASSWORD: deepGdk@1532@1532
@@ -25,30 +20,27 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Install dbt requirements
+      - name: Install dbt for Snowflake
         run: pip install dbt-core dbt-snowflake  
 
       - name: Install dbt dependencies
         run: dbt deps
 
-      - name: Run dbt build (creates manifest.json)
+      - name: Run dbt build to generate manifest
         run: dbt build --profiles-dir ./
 
-      - name: Check if manifest.json exists
-        run: ls -l target/manifest.json
-
-      - name: Export GIT_SHA
-        run: echo "GIT_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
+      - name: Verify manifest.json exists
+        run: ls -lh target/manifest.json
 
       - name: Install Datafold SDK
         run: pip install -q datafold-sdk
 
-      - name: Upload dbt manifest to Datafold
+      - name: Upload manifest to Datafold
         env:
           DATAFOLD_API_KEY: ${{ secrets.DATAFOLD_API_KEY }}
         run: |
           datafold dbt upload \
             --ci-config-id 538 \
             --run-type pull_request \
-            --commit-sha ${GIT_SHA} \
+            --commit-sha "${{ github.event.pull_request.head.sha }}" \
             --dbt-target-path target
