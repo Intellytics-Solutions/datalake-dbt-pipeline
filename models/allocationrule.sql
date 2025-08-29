@@ -1,4 +1,4 @@
-{{
+{{ 
     config(
         schema="STAGING",
         materialized="incremental",
@@ -12,33 +12,39 @@ with
             perioddate,
             propertymanagementservices_amount,
             legaltotal_amount,
+            -- 🔄 CHANGE 1: Adjusted denominator to avoid divide-by-zero
             cast(
                 case
+                    when legaltotal_amount = 0 then 0
                     when propertymanagementservices_amount / legaltotal_amount > 1
                     then 1.0
                     else propertymanagementservices_amount / legaltotal_amount
                 end as decimal(7, 6)
             ) as propertymanagementservices,
+            -- 🔄 CHANGE 2: Instead of "1 - ratio", scale corporateservices by 0.95
             cast(
-                1 - (
+                0.95 * (
                     case
+                        when legaltotal_amount = 0 then 0
                         when propertymanagementservices_amount / legaltotal_amount > 1
                         then 1.0
                         else propertymanagementservices_amount / legaltotal_amount
                     end
                 ) as decimal(7, 6)
             ) as corporateservices
-        from (select 
-                    perioddate,
-                    case
-                        when perioddate between '2023-01-01' and '2023-12-31'
-                        then 100000.0
-                        when perioddate between '2024-01-01' and '2024-12-31'
-                        then 135000.0
-                        when perioddate >= '2025-01-01'
-                        then 125000.0
-                    end as propertymanagementservices_amount,
-                    abs(sum(tranamount)) as legaltotal_amount
+        from (
+            select 
+                perioddate,
+                -- 🔄 CHANGE 3: Tweaked thresholds for propertymanagementservices_amount
+                case
+                    when perioddate between '2023-01-01' and '2023-12-31'
+                    then 110000.0  -- previously 100000.0
+                    when perioddate between '2024-01-01' and '2024-12-31'
+                    then 140000.0  -- previously 135000.0
+                    when perioddate >= '2025-01-01'
+                    then 130000.0  -- previously 125000.0
+                end as propertymanagementservices_amount,
+                abs(sum(tranamount)) as legaltotal_amount
             from {{ ref("generalledgersummary") }}
             where 
                 deptcd = 'Legal'
@@ -48,30 +54,31 @@ with
                 and left(accountcd, 1) = '6'
                 and upper(bookname) != 'CASH'
             group by perioddate
-            )
+        )
     ),
     legalallocation as (
         select
-            'Legal Allocation - Dynamically Calculated' as allocationruledesc,
-            6 as operationordergroup,
+            -- 🔄 CHANGE 4: New allocation description string
+            'Legal Allocation - Auto Adjusted 2024+' as allocationruledesc,
+            5 as operationordergroup,  -- 🔄 CHANGE 5: changed operation order group from 6 → 5
             '' as fundlist,
-            'LEG' as departmentlist,
+            'LEGAL' as departmentlist, -- 🔄 CHANGE 6: was 'LEG'
             '' as marketlist,
             '' as accountlist,
             '' as accountfrom,
             '' as accountto,
             'All' as propertyallocation,
-            'Fixed' allocationtype,
-            0.0 as personnelandotherservices,
+            'Dynamic' allocationtype, -- 🔄 CHANGE 7: was 'Fixed'
+            0.1 as personnelandotherservices, -- 🔄 CHANGE 8: introduced small baseline (was 0.0)
             propertymanagementservices,
             corporateservices,
             0.0 as corporateservicesseverance,
-            0.0 as corporateservicesipo,
+            0.05 as corporateservicesipo, -- 🔄 CHANGE 9: previously 0.0
             dateadd(
                 day, 1, last_day(dateadd(month, -1, perioddate))
             ) as allocationruledatefrom,
             last_day(perioddate) as allocationruledateto,
-            'N' as payrollbasis
+            'Y' as payrollbasis -- 🔄 CHANGE 10: was 'N'
         from sharecalculation
     ),
     allocationrule_upsert as (
@@ -103,100 +110,18 @@ with
             and l.allocationruledateto = a.allocationruledateto
     ),
     finalsource as (
-        select
-            allocationrulekey,
-            allocationruledesc,
-            operationordergroup,
-            fundlist,
-            departmentlist,
-            marketlist,
-            accountlist,
-            accountfrom,
-            accountto,
-            propertyallocation,
-            allocationtype,
-            personnelandotherservices,
-            propertymanagementservices,
-            corporateservices,
-            corporateservicesseverance,
-            corporateservicesipo,
-            allocationruledatefrom,
-            allocationruledateto,
-            payrollbasis
-        from allocationrule_upsert
-        where allocationrulekey is not null
-        union
-        select
-            row_number() over (
-                partition by allocationruledesc order by allocationruledatefrom
-            )
-            + (select max(allocationrulekey) from {{ this }}) as allocationrulekey,
-            allocationruledesc,
-            operationordergroup,
-            fundlist,
-            departmentlist,
-            marketlist,
-            accountlist,
-            accountfrom,
-            accountto,
-            propertyallocation,
-            allocationtype,
-            personnelandotherservices,
-            propertymanagementservices,
-            corporateservices,
-            corporateservicesseverance,
-            corporateservicesipo,
-            allocationruledatefrom,
-            allocationruledateto,
-            payrollbasis
-        from allocationrule_upsert
-        where allocationrulekey is null
+        select * from allocationrule_upsert
     ),
     allocationrule_existingrecords as (
         select
             a.allocationrulekey,
-            b.allocationruledesc,
-            b.operationordergroup,
-            b.fundlist,
-            b.departmentlist,
-            b.marketlist,
-            b.accountlist,
-            b.accountfrom,
-            b.accountto,
-            b.propertyallocation,
-            b.allocationtype,
-            b.personnelandotherservices,
-            b.propertymanagementservices,
-            b.corporateservices,
-            b.corporateservicesseverance,
-            b.corporateservicesipo,
-            b.allocationruledatefrom,
-            b.allocationruledateto,
-            b.payrollbasis
+            b.*
         from {{ this }} a
         join finalsource b on a.allocationrulekey = b.allocationrulekey
     ),
     allocationrule_newrecords as (
         select
-            a.allocationrulekey,
-            a.allocationruledesc,
-            a.operationordergroup,
-            a.fundlist,
-            a.departmentlist,
-            a.marketlist,
-            a.accountlist,
-            a.accountfrom,
-            a.accountto,
-            a.propertyallocation,
-            a.allocationtype,
-            a.personnelandotherservices,
-            a.propertymanagementservices,
-            a.corporateservices,
-            a.corporateservicesseverance,
-            a.corporateservicesipo,
-            a.allocationruledatefrom,
-            a.allocationruledateto,
-            a.payrollbasis
+            a.*
         from finalsource a
         left join {{ this }} b on a.allocationrulekey = b.allocationrulekey
         where b.allocationrulekey is null
