@@ -1,1 +1,1 @@
-{"_invocation_id": "48c72621-365e-4e7d-8c6a-4d0df0659127", "linked": {"0": {"name": "model.dbt_new_demo_project.processed_data", "type": "model"}, "1": {"name": "model.dbt_new_demo_project.allocationrule", "type": "model"}}}
+{"_invocation_id": "91060b45-9360-474a-8b1c-c0a8f2f4ad75", "linked": {"0": {"name": "source.my_new_project.finance.generalledgersummary", "type": "source", "succ": [1]}, "1": {"name": "model.my_new_project.allocationrule", "type": "model"}, "2": {"name": "model.my_new_project.processed_data", "type": "model"}}}
