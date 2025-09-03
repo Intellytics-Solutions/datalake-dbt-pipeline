@@ -1,6 +1,5 @@
 {{ 
     config(
-        schema="STAGING",
         materialized="incremental",
         unique_key=["ALLOCATIONRULEKEY"],
     ) 
