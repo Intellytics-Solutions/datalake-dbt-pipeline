@@ -85,16 +85,56 @@ with
             and l.allocationruledateto = a.allocationruledateto
     ),
     finalsource as (
-        select * from allocationrule_upsert where allocationrulekey is not null
-        union
-        select
-            row_number() over (
-                partition by allocationruledesc order by allocationruledatefrom
-            )
-            + (select coalesce(max(allocationrulekey), 0) from {{ this }}) as allocationrulekey,
-            *
-        from allocationrule_upsert
-        where allocationrulekey is null
+    select
+        allocationrulekey,
+        allocationruledesc,
+        operationordergroup,
+        fundlist,
+        departmentlist,
+        marketlist,
+        accountlist,
+        accountfrom,
+        accountto,
+        propertyallocation,
+        allocationtype,
+        personnelandotherservices,
+        propertymanagementservices,
+        corporateservices,
+        corporateservicesseverance,
+        corporateservicesipo,
+        allocationruledatefrom,
+        allocationruledateto,
+        payrollbasis
+    from allocationrule_upsert
+    where allocationrulekey is not null
+
+    union
+
+    select
+        row_number() over (
+            partition by allocationruledesc order by allocationruledatefrom
+        )
+        + (select coalesce(max(allocationrulekey), 0) from PROD_TZ.EDW_STAGING.allocationrule) as allocationrulekey,
+        allocationruledesc,
+        operationordergroup,
+        fundlist,
+        departmentlist,
+        marketlist,
+        accountlist,
+        accountfrom,
+        accountto,
+        propertyallocation,
+        allocationtype,
+        personnelandotherservices,
+        propertymanagementservices,
+        corporateservices,
+        corporateservicesseverance,
+        corporateservicesipo,
+        allocationruledatefrom,
+        allocationruledateto,
+        payrollbasis
+    from allocationrule_upsert
+    where allocationrulekey is null
     ),
     allocationrule_existingrecords as (
         select b.*
