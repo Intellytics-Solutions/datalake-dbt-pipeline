@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: finance
+    database: PROD_TZ
+    schema: EDW_STAGING
+    tables:
+      - name: generalledgersummary
