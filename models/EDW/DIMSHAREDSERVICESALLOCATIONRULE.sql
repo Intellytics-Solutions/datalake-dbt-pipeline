@@ -8,7 +8,11 @@ with source_allocationrule as (
 
     select
         allocationrulekey as allocationrulespk,
-        allocationruledesc,
+        case 
+            when allocationrulekey = 1 then allocationruledesc || '_UPDATED'
+            else allocationruledesc
+        end as allocationruledesc,
+
         operationordergroup,
         fundlist,
         departmentlist,
@@ -24,7 +28,11 @@ with source_allocationrule as (
         corporateservicesipo,
         allocationruledatefrom,
         allocationruledateto,
-        payrollbasis
+        case 
+            when allocationrulekey = 1 then 'NEW_PAYROLL_BASIS'
+            else payrollbasis
+        end as payrollbasis
+
     from {{ ref('allocationrule') }}
 
 )
