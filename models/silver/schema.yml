@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: sales_summary
+    description: "Silver-level fact table built from TPCH sample data"
+    columns:
+      - name: order_id
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]

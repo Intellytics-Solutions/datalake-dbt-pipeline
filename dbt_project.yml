@@ -40,3 +40,13 @@ models:
     # Applies to all files under models/example/
     example:
       +materialized: table
+
+    silver:
+      +database: SILVER_DB
+      +schema: SILVER_SCHEMA
+      +materialized: view
+
+    gold:
+      +database: GOLD_DB
+      +schema: GOLD_SCHEMA
+      +materialized: view

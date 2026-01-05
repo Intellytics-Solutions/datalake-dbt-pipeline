@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: customer_behavior_monthly
+    description: "Customer monthly behavior and value segmentation"
+    columns:
+      - name: customer_id
+        tests: [not_null]
+      - name: order_month
+        tests: [not_null]
+
+  - name: part_supplier_performance
+    description: "Monthly performance of parts by supplier and region"
+    columns:
+      - name: part_name
+      - name: order_month
+
+  - name: region_segment_sales_classification
+    description: "Region and customer segment sales classification"
+    columns:
+      - name: region_name
+      - name: sales_category
